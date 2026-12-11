@@ -4,7 +4,9 @@ show        : 그날 읽기를 글로 출력 (파일·메일 없음)
 mail        : 읽기를 계산해 output/reading/ 에 json·html 을 쓰고 메일을 보낸다
   --dry-run   : 보내지 않고 파일만 쓴다
   --scheduled : launchd 용 (5분마다 깨움). 거래일 · settings.toml 의 send_at 이후 · 오늘 안 보냈을 때만,
-                확정 재료(⑦·느빠·VK)가 기대일까지 다 왔거나 deadline 이 지났으면 보낸다. 아니면 조용히 끝낸다.
+                느빠(states_daily)가 기대일보다 늦거나 ⑦ 표가 더 새로우면 먼저 `regimehmm update` 를 돌리고,
+                확정 재료(⑦·느빠·옵션)가 기대일까지 다 왔으면 바로, 아니면 deadline 에 보낸다. 아니면 조용히 끝낸다.
+                → 재료가 다 모인 뒤 첫 5분 눈금에 나간다 (따로 update 배치를 두지 않는다).
   --force     : 조건 무시하고 보낸다 (같은 날 다시 보내기)
 """
 from __future__ import annotations
@@ -13,6 +15,7 @@ import argparse
 import json
 import os
 import smtplib
+import subprocess
 import sys
 from datetime import datetime
 from email.mime.multipart import MIMEMultipart
@@ -45,6 +48,24 @@ def should_send(now: datetime, r: dict | None, log) -> bool:
     log(f"재료 기다리는 중: {r['stale']}"); return False
 
 
+def refresh_states(log) -> None:
+    """느빠가 기대일에 못 미치거나 ⑦ 표가 states_daily 보다 새로우면 regimehmm update 를 돌린다 (멱등, 평소 몇 초)."""
+    T.load_env(); exp = T.expected_date()
+    st, p7 = T.STATES_FILE, T.P7_FILE
+    if exp is None or not st.exists():
+        need = True
+    else:
+        import pandas as pd
+        last = pd.read_parquet(st, columns=["slow"]).index.max()
+        need = pd.Timestamp(last) < pd.Timestamp(exp) or (p7.exists() and p7.stat().st_mtime > st.stat().st_mtime)
+    if not need:
+        return
+    r = subprocess.run([sys.executable, "-m", "regimehmm", "update"], cwd=C.PROJECT_ROOT,
+                       capture_output=True, text=True, timeout=1800)
+    tail = (r.stdout.strip().splitlines() or [""])[0]
+    log(f"regimehmm update (exit {r.returncode}) {tail}" + (f" · {r.stderr.strip().splitlines()[-1]}" if r.returncode and r.stderr.strip() else ""))
+
+
 def send(subject: str, body_html: str, body_text: str, log) -> bool:
     T.load_env()
     user, pw = os.getenv("GMAIL_USER", ""), os.getenv("GMAIL_APP_PW", "")
@@ -71,6 +92,7 @@ def main(argv=None) -> int:
         cfg = T.SETTINGS["send"]; hm = (now.hour, now.minute)
         if now.weekday() >= 5 or hm < _hm(cfg["send_at"]) or hm >= _hm(cfg["window_end"]) or (OUT / f"sent_{now:%Y-%m-%d}").exists():
             return 0
+        refresh_states(log)
     r = T.build(asof=a.asof)
     if a.cmd == "show":
         print(render.text(r)); return 0

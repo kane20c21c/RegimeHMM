@@ -37,7 +37,7 @@ Tide: T1 Swell(고변동 급등) · T2 Inflow(외국인 매수 상승) · T3 Out
 | 틀 | 질문 | 연 전환 · 구간 중앙 | 값이 나오는 때 |
 |---|---|---|---|
 | 통일장 ⑦ | 롱+현금이냐 롱+숏이냐 (액션) | 8.1회 · 6일 (C2 와 거의 같음, V 0.88) | 다음 날 08:40 확정 |
-| HMM 느 (6개) | 어떤 장 안에 있나 (규모별 추세·외국인) | 8.6회 · 21일 | 08:40 뒤 RegimeHMM update |
+| HMM 느 (6개) | 어떤 장 안에 있나 (규모별 추세·외국인) | 8.6회 · 21일 | KRX 확정 등락 수 뒤 (2026-12-11~ LLV 10:35 늦은 단계) |
 | HMM 빠 (4개) | 이번 주 흐름은 누가 만드나 | 33.2회 · 5일 | 같음 |
 | OptGauge VK 추세 | 공포가 커지는 중인가 줄어드는 중인가 | 14.2회 · 14일 | 다음 날 08:01 (LLV) |
 | OptGauge 옵션구조 | 파생시장이 위험을 얼마나 비싸게 사나 | 21.7회 · 4일 | 같음 |
@@ -107,11 +107,12 @@ Tide: T1 Swell(고변동 급등) · T2 Inflow(외국인 매수 상승) · T3 Out
 | 재료 | 파일 | 갱신 |
 |---|---|---|
 | ⑦ · 국면 | `MagicFormula/output/market_layer/regime_history.parquet` (운영판 v1.1) | 08:40 확정 판정이 다시 씀 |
-| 느 · 빠 · 시계 | `RegimeHMM/output/states_daily.parquet` · `latest.json` | `python3 -m regimehmm update` (08:40 뒤) |
+| 느 · 빠 · 시계 | `RegimeHMM/output/states_daily.parquet` · `latest.json` | 메일 잡이 `python3 -m regimehmm update` 를 직접 돌린다 (느빠가 기대일보다 늦거나 ⑦ 표가 더 새로울 때) |
 | VK · VK 추세 · 옵션구조 | `LongLiveVault/data/indicators/gauge_layer_b.parquet` | 08:01 |
 | 온도 · 열량 | `SpotGauge/output/나우캐스트_온도일지.csv` (`SPOTGAUGE_LOG` 로 바꿀 수 있음) | 전날 20:30 |
 
-- 메일은 `settings.toml [send]` 의 `send_at` 이후, 확정 재료 셋(⑦·느빠·VK)이 직전 거래일까지 다 들어오면 보낸다. `deadline` 까지 안 들어오면 늦은 재료를 표시하고 보낸다. 발송 시각을 바꾸려면 `send_at` 만 고친다 (launchd 는 5분마다 깨우기만 한다).
+- 메일은 **재료가 다 모인 뒤 첫 5분 눈금**에 나간다: `settings.toml [send]` 의 `send_at` 부터 5분마다 재료를 보고, 확정 재료 셋(⑦·느빠·옵션)이 직전 거래일까지 다 들어오면 그 자리에서 보낸다. `deadline` 까지 안 들어오면 늦은 재료를 표시하고 보낸다. 시각을 바꾸려면 settings 만 고친다 (launchd 는 5분마다 깨우기만 한다).
+- 가장 늦는 재료가 발송 시각을 정한다. 2026-12-11 현재 ⑦ 은 08:40, 느빠는 KRX 확정 등락 수(LLV 10:35 늦은 단계)를 기다린다.
 - 재료마다 날짜가 다르면 그 줄에 "(MM/DD 기준)" 을 붙인다.
 
 ## 7. 주의
