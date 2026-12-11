@@ -19,6 +19,8 @@ def main():
     assert r["headline"] in {"Helm 판정을 받쳐 주는 자리", "Helm 판정을 조금 받쳐 주는 자리", "틀끼리 엇갈리는 자리",
                              "Helm 판정이 약한 자리", "Helm 판정에 더할 말이 적은 자리"}
     html = render.to_html(r); assert "시장 읽기" in html and ("#ef5350" in html or "#1976D2" in html)
+    # 케인 2026-12-11: ⑦ 은 이름으로 쓰지 않는다 — Helm
+    assert "⑦" not in html and "⑦" not in render.text(r) and "⑦" not in render.subject(r, "[시장 읽기]")
     for bad in ("오를 것", "내릴 것", "매수 기회", "반등 신호"):
         assert bad not in render.text(r), bad
     # ⑦ 이 읽는 날보다 늦으면 늦은 재료로 잡고 Helm 줄에 기준일을 밝힌다 (2026-12-11 미니 첫 실행 사례)
