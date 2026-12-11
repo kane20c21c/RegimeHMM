@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- 미니 전용 (StoLab 절대 규칙 4). 5분마다 깨우기만 하고, 발송 시각·마감은 regimehmm/reading/settings.toml 이 정한다.
+     전제: 그 전에 08:40 통일장 확정 판정과 python3 -m regimehmm update 가 돌아 있어야 한다 (안 돌면 deadline 에 '재료 늦음' 으로 나간다). -->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.stolab.regimehmm-reading</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/Users/kaneyoun/DriveForALL/StoLab/StockPortfolio/scripts/infra/run_batch.sh</string>
+		<string>regimehmm-reading</string>
+		<string>/bin/zsh</string>
+		<string>/Users/kaneyoun/DriveForALL/StoLab/RegimeHMM/scripts/run_reading.sh</string>
+	</array>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>PATH</key>
+		<string>/usr/local/bin:/usr/bin:/bin</string>
+		<key>PYTHON</key>
+		<string>/usr/local/bin/python3</string>
+	</dict>
+	<key>StartInterval</key>
+	<integer>300</integer>
+	<key>RunAtLoad</key>
+	<false/>
+	<key>StandardOutPath</key>
+	<string>/Users/kaneyoun/DriveForALL/StoLab/RegimeHMM/output/reading/launchd.log</string>
+	<key>StandardErrorPath</key>
+	<string>/Users/kaneyoun/DriveForALL/StoLab/RegimeHMM/output/reading/launchd.log</string>
+</dict>
+</plist>
