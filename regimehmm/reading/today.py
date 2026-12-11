@@ -174,11 +174,15 @@ def build(asof=None, today: date | None = None) -> dict:
     today = today or date.today()
     load_env()
     P = read_p7(asof)
-    d = P["date"]
     S = read_hmm(asof); G = read_gauge(asof); SP = read_spot(asof)
-    s_row = _row_at(S, d); g_row = _row_at(G, d)
     hmm_last, g_last = S.index[-1], G.index[-1]
     exp = expected_date(today) if asof is None else None
+    # 읽는 날 = 직전 거래일(기대일). 층마다 그날 이전 마지막 값을 쓰고, 날짜가 다르면 렌더가 '(MM/DD 기준)' 을 붙인다.
+    # (⑦ 이 늦어도 Current·Tide·Barometer 는 그날 값으로 읽는다 — 2026-12-11 미니 첫 실행에서 ⑦ 만 12-09 에 멈춘 사례)
+    d = pd.Timestamp(exp) if exp is not None else max(P["date"], hmm_last, g_last)
+    if asof is not None:
+        d = min(d, pd.Timestamp(asof))
+    s_row = _row_at(S, d); g_row = _row_at(G, d)
 
     out = dict(date=d.strftime("%Y-%m-%d"), generated=datetime.now().strftime("%Y-%m-%d %H:%M"),
                action=P, ref=dict(period=REF["period"], built=REF["built"], base=REF["base"]))
@@ -231,7 +235,7 @@ def build(asof=None, today: date | None = None) -> dict:
         out["flip"] = dict(date=f.strftime("%Y-%m-%d"), to=P["p7"], day=P["p7_day"], base=REF["flips"]["_all"][P["p7"]], zones=fz)
     out["headline"] = headline(zones)
     # 재료 신선도
-    src = dict(p7=dict(last=d.strftime("%Y-%m-%d"), mtime=P["mtime"]),
+    src = dict(p7=dict(last=P["date"].strftime("%Y-%m-%d"), mtime=P["mtime"]),
                hmm=dict(last=hmm_last.strftime("%Y-%m-%d"), mtime=_mtime(STATES_FILE)),
                gauge=dict(last=g_last.strftime("%Y-%m-%d"), mtime=_mtime(GAUGE_FILE)),
                spot=None if SP is None else dict(last=SP["date"].strftime("%Y-%m-%d"), mtime=SP["mtime"]))

@@ -21,6 +21,9 @@ def main():
     html = render.to_html(r); assert "시장 읽기" in html and ("#ef5350" in html or "#1976D2" in html)
     for bad in ("오를 것", "내릴 것", "매수 기회", "반등 신호"):
         assert bad not in render.text(r), bad
+    # ⑦ 이 읽는 날보다 늦으면 늦은 재료로 잡고 Helm 줄에 기준일을 밝힌다 (2026-12-11 미니 첫 실행 사례)
+    if r["action"]["date"].strftime("%Y-%m-%d") < r["date"]:
+        assert "p7" in r["stale"] and "기준 — 그 뒤 확정 판정 없음" in render.text(r)
     # 지난날 재현: --asof 는 그날까지만 읽는다
     r2 = T.build(asof="2026-11-28")
     assert r2["date"] <= "2026-11-28" and r2["action"]["p7"] in ("상승", "하락")

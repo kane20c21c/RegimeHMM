@@ -65,8 +65,8 @@ def lines(r: dict) -> list[tuple[int, str, str]]:
         out.append((1, "수온", "발열계 온도일지 없음"))
     # 2. Tide (+ 표층 열기)
     if "fast" in r:
-        f = r["fast"]
-        out.append((0, "Tide", f"T{f['state']} {TIDE[f['state']]}({f['name']}) {f['day']}일째. 이 조류에서 Helm {H}: {_agree_txt(f['zone'])}"))
+        f = r["fast"]; asof = "" if f["asof"] == r["date"] else f" ({_md(f['asof'])} 기준)"
+        out.append((0, "Tide", f"T{f['state']} {TIDE[f['state']]}({f['name']}) {f['day']}일째{asof}. 이 조류에서 Helm {H}: {_agree_txt(f['zone'])}"))
     if sp and sp["heat"] is not None:
         out.append((1, "표층 열기", f"발열계 열량 {sp['heat']:.1f} {sp['heat_zone']}{sp_asof} — 지금 달아오르는가 (묘사, 판정 없음)"))
     # 3. Barometer
@@ -88,7 +88,9 @@ def lines(r: dict) -> list[tuple[int, str, str]]:
         out.append((1, "옵션 플래그", ", ".join(g["flags"]) if g["flags"] else "오늘 OptGauge 가 '평소와 다르다'고 표시한 지표 없음"))
     # 4. Helm (+ 전환 점검)
     flip = f", {_md(A['flip_date'].strftime('%Y-%m-%d'))} {A['prev']}→{H}" if A.get("flip_date") is not None else ""
-    out.append((0, "Helm", f"통일장 ⑦ {H} {A['p7_day']}일째{flip} · 국면 {A['regime']} {A['regime_day']}일째 · "
+    h_asof = A["date"].strftime("%Y-%m-%d")
+    h_lbl = "" if h_asof == r["date"] else f" ({_md(h_asof)} 기준 — 그 뒤 확정 판정 없음)"
+    out.append((0, "Helm", f"통일장 ⑦ {H} {A['p7_day']}일째{flip}{h_lbl} · 국면 {A['regime']} {A['regime_day']}일째 · "
                            f"코스피200 {A['k200']:.2f} ({A['k200_ret']:+.1f}%) → 장단현포트 틀 {FRAME_TXT[H]}"))
     if "flip" in r:
         fl = r["flip"]
