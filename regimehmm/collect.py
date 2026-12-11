@@ -6,7 +6,9 @@
                2026-11 까지 = data/bucket_daily_history.parquet (연구 세트에 와이드버스 규칙을 적용해 한 번 만든 동결 이력,
                               tools/build_history.py)
                2026-12 부터 = LLV ohlcv/panel.parquet (와이드버스 — 거래대금 상위 300 규칙으로 모이기 시작한 달)
-  브레드스  : LLV market_breadth.parquet KRX 확정치 → (상승 ÷ 상승+하락) 20일 지수평균 − 직전 250일 중앙값 (통일장과 같은 정의)
+  브레드스  : **와이드버스** 개별 종목의 (상승 ÷ 상승+하락) → 20일 지수평균 − 직전 250일 중앙값 (통일장 v1.1 과 같은 정의·같은 종목군)
+               2026-11 까지 = 동결 이력의 breadth_ratio (규모 집계와 같은 명단), 2026-12 부터 = LLV market_breadth Source=WIDE 확정치
+               (LLV 08:01 아침 단계가 확정 패널로 센다 — 통일장 ⑦ 08:40 과 같은 재료). 2026-12-11 케인: 예측 대상은 유니버스의 변화라 전 종목에서 바꿈.
   VK        : LLV indicators/gauge_daily.parquet 의 VK, 250일 표준점수
   지수      : LLV KOSPI200 · KOSDAQ150 종가 (지표용, 상태 재료는 아님)
 
@@ -93,10 +95,15 @@ def index_close(name: str) -> pd.Series:
 
 
 def breadth_ratio() -> pd.Series:
+    """와이드버스 브레드스 비율 — 이음새 전은 동결 이력, 이음새부터 LLV WIDE 확정치."""
     if str(C.LLV_ROOT) not in sys.path:
         sys.path.insert(0, str(C.LLV_ROOT))
     from stolab_data import market_breadth as mb
-    return mb.ratio_series(mb.load_breadth(_llv_path("data", "market_breadth.parquet")), mb.SOURCE_KRX, mb.KRX_PHASE)
+    h = pd.read_parquet(C.HISTORY_FILE, columns=["breadth_ratio"]).breadth_ratio
+    h = h[h.index < pd.Timestamp(C.SEAM)]
+    w = mb.ratio_series(mb.load_breadth(_llv_path("data", "market_breadth.parquet")), mb.SOURCE_WIDE, "close")
+    w = w[w.index >= pd.Timestamp(C.SEAM)]
+    return pd.concat([h, w]).dropna().sort_index().rename("breadth_ratio")
 
 
 def breadth_value(ratio: pd.Series) -> pd.Series:

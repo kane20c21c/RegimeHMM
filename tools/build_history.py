@@ -4,6 +4,8 @@
 와이드버스 규칙 (config.TOP_* · WIDEBUS_OUT_MONTHS, LLV ticker_groups 와 같게)
   매월 마지막 거래일 20일 평균 거래대금 상위 300 → 다음 달 편입, 상위 300 밖 3개월 연속이면 편출.
 규모 구간은 그 명단 안의 전월말 시총 순위로 나눈다 (대형 1~50 · 중형 51~300 · Q = 300위 안 코스닥).
+브레드스 비율(br_up · br_dn · breadth_ratio)도 같은 명단 안에서 센다 — 전날보다 종가가 오른 종목 ÷ (오른 + 내린) (케인 2026-12-11:
+예측 대상은 전 시장이 아니라 유니버스의 변화 → 통일장 v1.1 처럼 와이드버스로).
 
 운영(미니)은 연구 폴더를 읽지 않는다 (StoLab '한 방향 원칙'). 그래서 이 결과 파일을 저장소에 넣어 두고,
 이음새(config.SEAM) 부터는 LLV 패널로 이어 붙인다 (regimehmm.collect.bucket_daily).
@@ -69,6 +71,12 @@ def research_bucket_daily(mem: dict | None = None) -> pd.DataFrame:
     x = p.merge(m[["ym", "ticker", "bucket", "kosdaq", "mktcap"]].rename(columns={"mktcap": "w"}), on=["ym", "ticker"])
     x = x.merge(fl[["date", "ticker", "외국인", "기관"]].rename(columns={"외국인": "fo", "기관": "inst"}), on=["date", "ticker"], how="left")
     A = aggregate(x)
+    # 와이드버스 브레드스 — 그달 명단 안에서 전날 대비 오른·내린 종목 수
+    p["chg"] = p.groupby("ticker").close.diff()
+    y = p[[t in mem.get(ym, ()) for ym, t in zip(p.ym, p.ticker)]]
+    A["br_up"] = (y.chg > 0).groupby(y.date).sum().reindex(A.index).astype("float64")
+    A["br_dn"] = (y.chg < 0).groupby(y.date).sum().reindex(A.index).astype("float64")
+    A["breadth_ratio"] = A.br_up / (A.br_up + A.br_dn)
     A.attrs["members"] = {str(k): len(v) for k, v in mem.items()}
     return A
 
