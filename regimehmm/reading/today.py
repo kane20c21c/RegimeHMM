@@ -56,14 +56,28 @@ def is_trading_day(d: date) -> bool | None:
 
 
 # ── 칸 판정 ──────────────────────────────────────────────────────────────
+def truth_mix(frame: str, cat) -> dict:
+    """그 칸에서 사후 정답이 가장 많았던 방향과 비율 — P(정답 방향 | 칸), Helm 판정과 무관 (케인 2026-12-15 ⓑ).
+    기준 통계의 날 수 × Helm 일치율로 되살린다: 정답 상승 = Helm 상승·맞음 + Helm 하락·틀림."""
+    u = REF["agree"]["상승"].get(frame, {}).get(str(cat)); d = REF["agree"]["하락"].get(frame, {}).get(str(cat))
+    du, dd = (u or {}).get("days", 0), (d or {}).get("days", 0)
+    if du + dd == 0:
+        return {}
+    up = (du * u["agree"] if u else 0) + (dd * (100 - d["agree"]) if d else 0)
+    p_up = up / (du + dd)
+    return dict(truth_dir="상승" if p_up >= 50 else "하락", truth_pct=round(max(p_up, 100 - p_up), 1), truth_days=int(du + dd))
+
+
 def agree_zone(p7: str, frame: str, cat) -> dict:
-    """⑦ 이 p7 일 때 그 칸에서 과거 ⑦ 이 맞은 비율 → 받쳐 줌 / 보통 / 의심 (+ 사례 적음)."""
+    """⑦ 이 p7 일 때 그 칸에서 과거 ⑦ 이 맞은 비율 → 받쳐 줌 / 보통 / 의심 (+ 사례 적음).
+    truth_* = 그 칸의 실제(사후 정답) 방향 — 배지 옆에 같이 적는다."""
+    t = truth_mix(frame, cat)
     s = REF["agree"].get(p7, {}).get(frame, {}).get(str(cat))
     if not s:
-        return dict(frame=frame, cat=str(cat), zone="기록 없음", few=True)
+        return dict(frame=frame, cat=str(cat), zone="기록 없음", few=True, **t)
     z = "받쳐 줌" if s["agree"] >= Z["agree_strong"] else "의심" if s["agree"] < Z["agree_weak"] else "보통"
     few = s["days"] < Z["min_days"] or s["years"] < Z["min_years"]
-    return dict(frame=frame, cat=str(cat), zone=z, few=few, base=REF["base"][p7], **s)
+    return dict(frame=frame, cat=str(cat), zone=z, few=few, base=REF["base"][p7], **s, **t)
 
 
 def flip_zone(to: str, frame: str, cat) -> dict:

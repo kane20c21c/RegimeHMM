@@ -50,6 +50,13 @@ python3 tools/build_history.py     # 연구 세트 + 와이드버스 규칙 → 
 python3 tools/build_anchor.py      # 연구 모델 → models/anchor.json (상태 이름표)
 ```
 
+## R&O 메일 (옛 시장 읽기, `regimehmm/reading/`)
+
+- `python3 -m regimehmm.reading mail --scheduled` — 매일 아침 `[R&O]` 메일 (Review & Outlook, 2026-12-15 개명). 문구 정본 = `regimehmm/reading/SKILL.md`.
+- 같은 잡이 `output/reading/<날짜>.html`·`.json`(page_notes 포함)·`series.parquet`(유니버스 동일가중 지수 + C·T·Helm)를 남기고,
+  OutPerformer(8501) 시장 읽기 페이지가 읽는다. 시계열만 다시: `python3 -m regimehmm.reading series`.
+- 상태 설명(페이지용) = `regimehmm/reading/states_guide.toml` — 기준 모델 재료 평균. 재학습으로 상태 뜻이 바뀌면 같이 고친다.
+
 ## 경로
 
 형제 폴더 자동 탐색 (`LongLiveVault`, `MagicFormula`). 바꾸려면 `LONGLIVEVAULT_PATH`, `MAGICFORMULA_PATH`, `REGIMEHMM_OUT`.

@@ -1,7 +1,8 @@
-"""python3 -m regimehmm.reading [show|mail] [--asof YYYY-MM-DD] [--dry-run] [--scheduled] [--force]
+"""R&O(Review & Outlook, 옛 이름 시장 읽기) — python3 -m regimehmm.reading [show|mail|series] [--asof YYYY-MM-DD] [--dry-run] [--scheduled] [--force]
 
 show        : 그날 읽기를 글로 출력 (파일·메일 없음)
-mail        : 읽기를 계산해 output/reading/ 에 json·html 을 쓰고 메일을 보낸다
+mail        : 읽기를 계산해 output/reading/ 에 json·html·series.parquet 를 쓰고 메일을 보낸다
+series      : 페이지 그래프용 시계열(output/reading/series.parquet)만 다시 만든다
   --dry-run   : 보내지 않고 파일만 쓴다
   --scheduled : launchd 용 (5분마다 깨움). 거래일 · settings.toml 의 send_at 이후 · 오늘 안 보냈을 때만,
                 느빠(states_daily)가 기대일보다 늦거나 ⑦ 표가 더 새로우면 먼저 `regimehmm update` 를 돌리고,
@@ -81,11 +82,14 @@ def send(subject: str, body_html: str, body_text: str, log) -> bool:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python3 -m regimehmm.reading")
-    ap.add_argument("cmd", nargs="?", default="show", choices=["show", "mail"])
+    ap.add_argument("cmd", nargs="?", default="show", choices=["show", "mail", "series"])
     ap.add_argument("--asof"); ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--scheduled", action="store_true"); ap.add_argument("--force", action="store_true")
     a = ap.parse_args(argv)
     log = lambda s: print(f"[{datetime.now():%H:%M:%S}] {s}", flush=True)  # noqa: E731
+    if a.cmd == "series":
+        from . import series
+        log(f"시계열 → {series.write(a.asof)}"); return 0
     now = datetime.now()
     if a.cmd == "mail" and a.scheduled and not a.force:
         # 창 밖이면 재료를 읽기 전에 끝낸다 (5분마다 깨므로 가볍게)
@@ -99,10 +103,16 @@ def main(argv=None) -> int:
     if a.scheduled and not a.force and not should_send(now, r, log):
         return 0
     OUT.mkdir(parents=True, exist_ok=True)
+    r["page_notes"] = render.page_notes(r)      # 메일에서 뺀 주석 → OutPerformer 페이지 하단 (2026-12-15)
     (OUT / f"{r['date']}.json").write_text(json.dumps(r, ensure_ascii=False, indent=1, default=str))
     (OUT / f"{r['date']}.html").write_text(render.to_html(r))
     subj = render.subject(r, T.SETTINGS["send"]["subject_prefix"])
     log(f"{subj}  → {OUT / (r['date'] + '.html')}")
+    try:   # 페이지 그래프용 시계열 (유니버스 동일가중 지수 + C·T·Helm) — 실패해도 메일은 보낸다
+        from . import series
+        log(f"시계열 → {series.write(r['date'])}")
+    except Exception as e:  # noqa: BLE001
+        log(f"⚠ 시계열 생성 실패: {e!r}")
     if a.dry_run:
         return 0
     ok = send(subj, render.to_html(r), render.text(r), log)
