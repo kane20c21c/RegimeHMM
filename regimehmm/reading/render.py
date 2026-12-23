@@ -110,8 +110,8 @@ def notes(r: dict) -> list[str]:
         n.append("⚠ 재료 늦음: " + ", ".join(f"{k} {r['sources'][k]['last'] if r['sources'].get(k) else '없음'}" for k in r["stale"])
                  + (f" (기대 {r['expected']})" if r.get("expected") else ""))
     n.append(f"기준 통계 = {r['ref']['period'][0]}~{r['ref']['period'][1]} 사후 정답 대비 (Helm = 통일장 v1.0 동결본 · Current/Tide = RegimeHMM 기준 모델, "
-             "모두 학습 구간 안 — 실제보다 좋게 나왔을 수 있다).")
-    n.append("이 메일은 Helm 판정을 얼마나 믿을지 묘사할 뿐 방향을 예측하지 않는다. 액션은 Helm 이 정한다.")
+             "모두 학습 구간 안 — 실제보다 좋게 나왔을 수 있음).")
+    n.append("이 메일은 Helm 판정을 얼마나 믿을지에 대한 묘사이며 방향 예측이 아님. 액션은 Helm 이 정함.")
     return n
 
 
